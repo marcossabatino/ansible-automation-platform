@@ -90,30 +90,38 @@ data "aws_availability_zones" "available" {
   state = "available"
 }
 
-# SSH Key Pair (uses local public key if it exists)
+# SSH Key Pair (uses local public key created in Step 2 of README)
+# User must create the key pair manually before running terraform apply
+# Command: ssh-keygen -t ed25519 -f ~/.ssh/ansible-automation-platform -N "" -C "ansible@automation-platform"
 resource "aws_key_pair" "ansible" {
-  key_name   = "ansible-key"
-  public_key = file("${path.module}/../.ssh/ansible-key.pub")
+  key_name   = "ansible-automation-platform"
+  public_key = file("${path.module}/../.ssh/ansible-automation-platform.pub")
 
   lifecycle {
     ignore_changes = [public_key]
   }
-
-  depends_on = [null_resource.generate_key]
 }
 
-# Generate SSH key pair locally if not present
-resource "null_resource" "generate_key" {
+# Validate SSH key exists before proceeding
+resource "null_resource" "validate_ssh_key" {
   provisioner "local-exec" {
     command = <<-EOT
-      mkdir -p ${path.module}/../.ssh
-      if [ ! -f "${path.module}/../.ssh/ansible-key" ]; then
-        ssh-keygen -t ed25519 -f ${path.module}/../.ssh/ansible-key -N "" -C "ansible@automation"
-        chmod 600 ${path.module}/../.ssh/ansible-key
-        chmod 644 ${path.module}/../.ssh/ansible-key.pub
+      if [ ! -f "${path.module}/../.ssh/ansible-automation-platform" ]; then
+        echo "ERROR: SSH key not found at ${path.module}/../.ssh/ansible-automation-platform"
+        echo "Please create the key using the command from Step 2 in README.md:"
+        echo ""
+        echo "ssh-keygen -t ed25519 -f ~/.ssh/ansible-automation-platform -N \"\" -C \"ansible@automation-platform\""
+        echo ""
+        exit 1
+      fi
+      if [ ! -f "${path.module}/../.ssh/ansible-automation-platform.pub" ]; then
+        echo "ERROR: SSH public key not found at ${path.module}/../.ssh/ansible-automation-platform.pub"
+        exit 1
       fi
     EOT
   }
+
+  depends_on = []
 }
 
 # Control Node Instance
@@ -130,7 +138,10 @@ resource "aws_instance" "control" {
     Name = var.control_node_name
   }
 
-  depends_on = [aws_internet_gateway.main]
+  depends_on = [
+    aws_internet_gateway.main,
+    null_resource.validate_ssh_key
+  ]
 }
 
 # Managed Node Instances
@@ -153,5 +164,8 @@ resource "aws_instance" "managed" {
     Name = var.managed_node_names[count.index]
   }
 
-  depends_on = [aws_internet_gateway.main]
+  depends_on = [
+    aws_internet_gateway.main,
+    null_resource.validate_ssh_key
+  ]
 }

@@ -28,8 +28,8 @@ terraform destroy
 ```bash
 # Copy SSH key
 mkdir -p ~/.ssh
-cp terraform/.ssh/ansible-key ~/.ssh/
-chmod 600 ~/.ssh/ansible-key
+cp terraform/.ssh/ansible-automation-platform ~/.ssh/
+chmod 600 ~/.ssh/ansible-automation-platform
 
 # Test connectivity
 ansible all -m ping
@@ -67,7 +67,7 @@ ansible-playbook playbooks/deploy.yml -vvv
 tail -f ansible.log
 
 # SSH to control node
-ssh -i ~/.ssh/ansible-key ec2-user@<control-ip>
+ssh -i ~/.ssh/ansible-automation-platform ec2-user@<control-ip>
 
 # Test from control node
 ansible all -m shell -a "curl http://localhost/"
@@ -96,7 +96,7 @@ ansible-playbook playbooks/deploy.yml
 | App role | `roles/app/` |
 | Deploy playbook | `playbooks/deploy.yml` |
 | Validate playbook | `playbooks/validate.yml` |
-| SSH key | `terraform/.ssh/ansible-key` |
+| SSH key | `terraform/.ssh/ansible-automation-platform` |
 | Full guide | `README.md` |
 
 ---
@@ -151,7 +151,7 @@ export ANSIBLE_LOG_PATH=ansible.log
 | Connection timeout | Wait 60 seconds for EC2 startup |
 | Nginx not found | Manually run: `ansible all -m dnf -a "name=nginx state=present"` |
 | HTTP 503 | Check: `ansible all -m service -a "name=nginx state=started"` |
-| SSH key permission | Run: `chmod 600 ~/.ssh/ansible-key` |
+| SSH key permission | Run: `chmod 600 ~/.ssh/ansible-automation-platform` |
 
 ---
 

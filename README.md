@@ -180,20 +180,43 @@ ansible-automation-platform/
 cd ansible-automation-platform
 ```
 
-### Step 2: Generate SSH Key (if not exists)
+### Step 2: Generate SSH Key with a Descriptive Name
+
+Create a named SSH key specifically for this Ansible automation platform. **Do not use default names** (id_rsa, id_ed25519) to avoid conflicts with other SSH keys.
 
 ```bash
 mkdir -p .ssh
-ssh-keygen -t ed25519 -f .ssh/ansible-key -N "" -C "ansible@automation"
-chmod 600 .ssh/ansible-key
+
+# Create a named key for this project (do NOT use default names)
+ssh-keygen -t ed25519 -f .ssh/ansible-automation-platform -N "" -C "ansible@automation-platform"
+
+# Set correct permissions
+chmod 600 .ssh/ansible-automation-platform
+chmod 644 .ssh/ansible-automation-platform.pub
 ```
 
 **Expected output**:
 ```
 Generating public/private ed25519 key pair.
-Your identification has been saved in .ssh/ansible-key
-Your public key has been saved in .ssh/ansible-key.pub
+Your identification has been saved in .ssh/ansible-automation-platform
+Your public key has been saved in .ssh/ansible-automation-platform.pub
+The key fingerprint is:
+SHA256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ansible@automation-platform
 ```
+
+**Verify the keys were created**:
+```bash
+ls -la .ssh/ansible-automation-platform*
+# Should show:
+# -rw------- ansible-automation-platform
+# -rw-r--r-- ansible-automation-platform.pub
+```
+
+**Why use a named key?**
+- Avoids conflicts with default SSH keys (id_rsa, id_ed25519)
+- Makes it clear which key is for this project
+- Allows managing multiple SSH keys for different purposes
+- Better security organization
 
 ### Step 3: Configure AWS Credentials
 
@@ -301,14 +324,28 @@ Expected output:
 
 [all:vars]
 ansible_user=ec2-user
-ansible_ssh_private_key_file=~/.ssh/ansible-key
+ansible_ssh_private_key_file=~/.ssh/ansible-automation-platform
 ```
 
-### Step 9: Copy SSH Key to Expected Location
+### Step 9: Verify SSH Key Location
+
+The SSH key you created in Step 2 should be in the correct location:
 
 ```bash
-cp terraform/.ssh/ansible-key ~/.ssh/ansible-key
-chmod 600 ~/.ssh/ansible-key
+# Verify the key exists and has correct permissions
+ls -la ~/.ssh/ansible-automation-platform
+
+# Expected output:
+# -rw------- 1 user user 387 Date Time ~/.ssh/ansible-automation-platform
+```
+
+**Important**: The Terraform script will use the public key from Step 2. Make sure the key pair exists:
+```bash
+ls -la ~/.ssh/ansible-automation-platform*
+
+# Should show both:
+# -rw------- ansible-automation-platform    (private key)
+# -rw-r--r-- ansible-automation-platform.pub (public key)
 ```
 
 ### Step 10: Test Ansible Connectivity
@@ -430,7 +467,7 @@ curl http://$MANAGED_IP
 
 ```bash
 # SSH into control node
-ssh -i .ssh/ansible-key ec2-user@$(terraform output -raw control_node_public_ip)
+ssh -i ~/.ssh/ansible-automation-platform ec2-user@$(terraform output -raw control_node_public_ip)
 
 # From control node, check nginx on managed nodes
 ansible all -m shell -a "nginx -t"
@@ -496,7 +533,7 @@ Simulate a failure and verify rescue blocks:
 
 ```bash
 # SSH into a managed node
-ssh -i .ssh/ansible-key ec2-user@$(terraform output -raw managed_nodes_public_ips | jq -r '.[0]')
+ssh -i ~/.ssh/ansible-automation-platform ec2-user@$(terraform output -raw managed_nodes_public_ips | jq -r '.[0]')
 
 # Stop nginx
 sudo systemctl stop nginx
@@ -646,10 +683,10 @@ aws ec2 describe-security-groups \
   --filters Name=group-name,Values=ansible-*
 
 # 3. Verify SSH key permissions
-ls -l .ssh/ansible-key  # Should show -rw------- (600)
+ls -l ~/.ssh/ansible-automation-platform  # Should show -rw------- (600)
 
 # 4. Test SSH connectivity directly
-ssh -i .ssh/ansible-key ec2-user@<public_ip> echo "Success"
+ssh -i ~/.ssh/ansible-automation-platform ec2-user@<public_ip> echo "Success"
 ```
 
 #### 3. Nginx Installation Fails
@@ -691,14 +728,16 @@ ansible-inventory -i inventories/dev/hosts.ini --list
 **Solution**:
 ```bash
 # Fix SSH key permissions
-chmod 600 .ssh/ansible-key
+chmod 600 ~/.ssh/ansible-automation-platform
 
-# Verify key matches deployed public key
-ssh-keygen -l -f .ssh/ansible-key.pub
+# Verify key was created correctly
+ssh-keygen -l -f ~/.ssh/ansible-automation-platform.pub
 
-# Copy key to proper location
-cp terraform/.ssh/ansible-key ~/.ssh/ansible-key
-chmod 600 ~/.ssh/ansible-key
+# Verify the key is in the correct location with correct permissions
+ls -la ~/.ssh/ansible-automation-platform*
+# Should show:
+# -rw------- ansible-automation-platform (private key)
+# -rw-r--r-- ansible-automation-platform.pub (public key)
 ```
 
 #### 6. Application Not Responding
@@ -717,7 +756,7 @@ ansible all -m shell -a "sudo tail -20 /var/log/nginx/error.log"
 ansible all -m shell -a "ls -la /var/www/app/"
 
 # Test locally from control node
-ssh -i .ssh/ansible-key ec2-user@<control_ip>
+ssh -i ~/.ssh/ansible-automation-platform ec2-user@<control_ip>
 curl http://10.0.1.100  # from control node
 ```
 

@@ -20,7 +20,7 @@ output "managed_nodes_private_ips" {
 
 output "ssh_command_to_control" {
   description = "SSH command to access the control node"
-  value       = "ssh -i .ssh/ansible-key ec2-user@${aws_instance.control.public_ip}"
+  value       = "ssh -i .ssh/ansible-automation-platform ec2-user@${aws_instance.control.public_ip}"
 }
 
 output "ansible_inventory" {
@@ -31,7 +31,7 @@ ${join("\n", [for idx, ip in aws_instance.managed[*].private_ip : "${aws_instanc
 
 [all:vars]
 ansible_user=ec2-user
-ansible_ssh_private_key_file=~/.ssh/ansible-key
+ansible_ssh_private_key_file=~/.ssh/ansible-automation-platform
   EOT
 }
 
