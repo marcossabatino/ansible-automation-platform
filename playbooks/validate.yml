@@ -1,0 +1,90 @@
+---
+# Validation playbook
+# Verifies deployment success by testing endpoints and service status
+# Usage: ansible-playbook playbooks/validate.yml
+
+- name: Validate Application Deployment
+  hosts: webservers
+  gather_facts: yes
+  tasks:
+    - name: Display validation start
+      debug:
+        msg: "Starting validation on {{ inventory_hostname }}"
+
+    - name: Validate nginx service
+      block:
+        - name: Check nginx service status
+          systemd:
+            name: nginx
+          register: nginx_service_status
+
+        - name: Verify nginx is active
+          assert:
+            that:
+              - nginx_service_status.status.ActiveState == 'active'
+            fail_msg: "Nginx service is not active"
+            success_msg: "Nginx service is running"
+
+      rescue:
+        - name: Report nginx validation failure
+          fail:
+            msg: "Nginx validation failed on {{ inventory_hostname }}"
+
+    - name: Validate HTTP connectivity
+      block:
+        - name: Test HTTP endpoint
+          uri:
+            url: "http://{{ ansible_default_ipv4.address }}/"
+            method: GET
+            status_code: 200
+            timeout: 10
+          register: http_response
+          retries: 3
+          delay: 2
+
+        - name: Verify response content
+          assert:
+            that:
+              - "'Ansible Automation Platform' in http_response.content"
+            fail_msg: "Application content verification failed"
+            success_msg: "Application is accessible and responding correctly"
+
+      rescue:
+        - name: Report HTTP validation failure
+          fail:
+            msg: "HTTP endpoint validation failed on {{ inventory_hostname }}"
+
+    - name: Validate health check endpoint
+      uri:
+        url: "http://{{ ansible_default_ipv4.address }}/health"
+        method: GET
+        status_code: 200
+      register: health_check
+      retries: 2
+      delay: 1
+
+    - name: Validate application files
+      stat:
+        path: /var/www/app/index.html
+      register: app_file
+
+    - name: Verify application file exists
+      assert:
+        that:
+          - app_file.stat.exists
+          - app_file.stat.size > 0
+        fail_msg: "Application file does not exist or is empty"
+        success_msg: "Application file is present and valid"
+
+    - name: Display validation results
+      debug:
+        msg: |
+          ✓ Validation Summary for {{ inventory_hostname }}
+
+          Nginx Status: {{ nginx_service_status.status.ActiveState }}
+          HTTP Status: {{ http_response.status }}
+          Health Check: {{ health_check.status }}
+          App File: {{ app_file.stat.path }} ({{ app_file.stat.size }} bytes)
+
+          URL: http://{{ ansible_default_ipv4.address }}/
+          Health: http://{{ ansible_default_ipv4.address }}/health

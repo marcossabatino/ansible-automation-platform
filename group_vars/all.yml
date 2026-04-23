@@ -1,0 +1,21 @@
+# Global variables for all hosts and groups
+---
+# System settings
+system_timezone: UTC
+system_locale: en_US.UTF-8
+
+# Package management
+package_manager: dnf
+package_update_cache: yes
+
+# Nginx settings
+nginx_port: 80
+nginx_user: nginx
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+
+# Application settings
+app_root: /var/www/app
+app_owner: nginx
+app_group: nginx
+app_environment: development

@@ -1,0 +1,10 @@
+# Default variables for the nginx role
+---
+nginx_port: 80
+nginx_user: nginx
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+nginx_keepalive_timeout: 65
+
+# Package name may vary by distribution
+nginx_package: nginx

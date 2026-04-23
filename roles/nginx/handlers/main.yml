@@ -1,0 +1,18 @@
+# Handlers for nginx role
+---
+- name: Restart nginx
+  service:
+    name: nginx
+    state: restarted
+  listen: "restart nginx"
+
+- name: Reload nginx
+  service:
+    name: nginx
+    state: reloaded
+  listen: "reload nginx"
+
+- name: Validate nginx configuration
+  command: nginx -t
+  register: nginx_validation
+  failed_when: nginx_validation.rc != 0

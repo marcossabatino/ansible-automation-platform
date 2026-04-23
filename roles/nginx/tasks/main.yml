@@ -1,0 +1,76 @@
+# Tasks for installing and configuring nginx
+---
+- name: Install nginx package
+  block:
+    - name: Install nginx
+      package:
+        name: "{{ nginx_package }}"
+        state: present
+      register: nginx_install
+      retries: 3
+      delay: 5
+
+  rescue:
+    - name: Update package cache and retry
+      shell: |
+        dnf makecache
+        dnf install -y {{ nginx_package }}
+      register: nginx_install_retry
+      failed_when: nginx_install_retry.rc != 0
+
+    - name: Report installation failure
+      debug:
+        msg: "Failed to install nginx after retry"
+      when: nginx_install_retry.rc != 0
+
+  always:
+    - name: Log nginx installation status
+      debug:
+        msg: "Nginx installation task completed"
+
+- name: Create nginx configuration
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    backup: yes
+    mode: '0644'
+    owner: root
+    group: root
+  register: nginx_config_change
+  notify:
+    - Validate nginx configuration
+    - Restart nginx
+
+- name: Ensure nginx service is started and enabled
+  service:
+    name: nginx
+    state: started
+    enabled: yes
+  register: nginx_service
+  retries: 3
+  delay: 5
+
+- name: Wait for nginx to be ready
+  wait_for:
+    port: "{{ nginx_port }}"
+    timeout: 30
+    delay: 2
+
+- name: Verify nginx is running
+  shell: systemctl is-active nginx
+  register: nginx_status
+  failed_when: nginx_status.rc != 0
+  changed_when: false
+
+- name: Display nginx version
+  shell: nginx -v
+  register: nginx_version
+  changed_when: false
+
+- name: Log nginx installation success
+  debug:
+    msg: |
+      Nginx installation successful
+      Version: {{ nginx_version.stderr }}
+      Service status: {{ nginx_status.stdout }}
+      Port: {{ nginx_port }}

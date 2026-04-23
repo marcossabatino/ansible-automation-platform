@@ -1,0 +1,6 @@
+# Default variables for the app role
+---
+app_root: /var/www/app
+app_owner: nginx
+app_group: nginx
+app_permissions: '0755'

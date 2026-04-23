@@ -1,0 +1,12 @@
+# Example Terraform variables
+# Copy this file to terraform.tfvars and customize values
+
+aws_region       = "us-east-2"
+instance_type    = "t3.micro"
+allowed_cidr     = "0.0.0.0/0"  # Change to "YOUR_IP/32" for security
+
+control_node_name = "ansible-control"
+managed_node_names = [
+  "managed-node-1",
+  "managed-node-2"
+]

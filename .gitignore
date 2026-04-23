@@ -1,0 +1,42 @@
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/.ssh/
+*.tfplan
+
+# Ansible
+*.log
+*.retry
+.ansible/
+.ansible_cache/
+*.pyc
+__pycache__/
+
+# SSH keys
+.ssh/
+*.pem
+*.pub
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Generated files
+inventories/dev/hosts.ini
+ansible.log
+ansible-runner-*.log
+
+# OS
+Thumbs.db
+.DS_Store

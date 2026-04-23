@@ -1,0 +1,59 @@
+# Tasks for deploying the application
+---
+- name: Create application directory
+  file:
+    path: "{{ app_root }}"
+    state: directory
+    mode: "{{ app_permissions }}"
+    owner: "{{ app_owner }}"
+    group: "{{ app_group }}"
+  register: app_dir_created
+
+- name: Deploy application files
+  block:
+    - name: Copy index.html to application directory
+      copy:
+        src: index.html
+        dest: "{{ app_root }}/index.html"
+        owner: "{{ app_owner }}"
+        group: "{{ app_group }}"
+        mode: '0644'
+      register: app_files_deployed
+      notify:
+        - Reload nginx for app
+
+  rescue:
+    - name: Report application deployment failure
+      debug:
+        msg: "Failed to deploy application files"
+      failed_when: true
+
+  always:
+    - name: Log application deployment status
+      debug:
+        msg: |
+          Application deployment task completed
+          Root directory: {{ app_root }}
+          Owner: {{ app_owner }}:{{ app_group }}
+
+- name: Verify application files
+  stat:
+    path: "{{ app_root }}/index.html"
+  register: app_file_stat
+
+- name: Confirm application file deployment
+  assert:
+    that:
+      - app_file_stat.stat.exists
+      - app_file_stat.stat.size > 0
+    fail_msg: "Application file verification failed"
+    success_msg: "Application files verified successfully"
+
+- name: Display application deployment summary
+  debug:
+    msg: |
+      Application deployment successful
+      Path: {{ app_root }}
+      File: index.html
+      Size: {{ app_file_stat.stat.size }} bytes
+      Last modified: {{ app_file_stat.stat.mtime | int | timestamp_to_date }}

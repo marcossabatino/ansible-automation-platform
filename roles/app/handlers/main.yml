@@ -1,0 +1,7 @@
+# Handlers for app role
+---
+- name: Reload nginx for app changes
+  service:
+    name: nginx
+    state: reloaded
+  listen: "reload nginx for app"
